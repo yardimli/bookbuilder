@@ -41,8 +41,6 @@
   "chapterTitlePlaceholder": "Bölüm Başlığı",
   "search": "Ara (Ctrl+F)",
   "openChat": "Yapay Zeka Sohbetini Aç",
-  "syncScrollSourceToTarget": "Kaydırmayı kaynaktan hedefe senkronize et",
-  "syncScrollTargetToSource": "Kaydırmayı hedeften kaynağa senkronize et",
   "renameAct": "Perdeyi Yeniden Adlandır",
   "insertActAbove": "Üstüne Perde Ekle",
   "insertActBelow": "Altına Perde Ekle",

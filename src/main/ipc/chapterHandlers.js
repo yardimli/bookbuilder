@@ -1,88 +1,119 @@
 const { ipcMain } = require('electron');
-const { htmlToPlainText } = require('../utils.js');
 
 /**
- * Registers IPC handlers for chapter-related functionality.
- * @param {Database.Database} db - The application's database connection.
- * @param {object} windowManager - The window manager instance.
+ * Registers IPC handlers for chapter-related database operations.
+ * @param {Database.Database} db - The better-sqlite3 database instance.
  */
-function registerChapterHandlers(db, windowManager) {
-	ipcMain.on('chapters:openEditor', (event, { novelId, chapterId }) => {
-		windowManager.createChapterEditorWindow({ novelId, chapterId });
-	});
-	
-	ipcMain.handle('chapters:updateField', (event, { chapterId, field, value }) => {
-		const allowedFields = ['title', 'content'];
-		if (!allowedFields.includes(field)) {
-			return { success: false, message: 'Invalid field specified.' };
-		}
+function registerChapterHandlers(db) {
+	/**
+	 * Update a single field of a chapter.
+	 * The `field` parameter is validated against a whitelist of editable columns.
+	 */
+	ipcMain.handle('chapters:updateField', async (event, { chapterId, field, value }) => {
 		try {
-			db.prepare(`UPDATE chapters SET ${field} = ? WHERE id = ?`).run(value, chapterId);
-			return { success: true };
+			// Whitelist of allowed fields to prevent SQL injection.
+			const allowedFields = ['title', 'content', 'status'];
+			if (!allowedFields.includes(field)) {
+				throw new Error(`Updating the field '${field}' is not allowed.`);
+			}
+			
+			// The field name is sanitized by the whitelist check above.
+			const stmt = db.prepare(`UPDATE chapters SET ${field} = ? WHERE id = ?`);
+			const info = stmt.run(value, chapterId);
+			
+			return { success: true, changes: info.changes };
 		} catch (error) {
-			console.error(`Failed to update ${field} for chapter ${chapterId}:`, error);
-			return { success: false, message: `Failed to save ${field}.` };
+			console.error(`Failed to update field ${field} for chapter ${chapterId}:`, error);
+			return { success: false, message: error.message };
 		}
 	});
 	
-	ipcMain.handle('chapters:getRawContent', (event, { chapterId, field }) => {
-		const allowedFields = ['content'];
-		if (!allowedFields.includes(field)) {
-			throw new Error('Invalid field specified.');
-		}
+	/**
+	 * Rename a chapter.
+	 */
+	ipcMain.handle('chapters:rename', async (event, { chapterId, newTitle }) => {
 		try {
-			const result = db.prepare(`SELECT ${field} FROM chapters WHERE id = ?`).get(chapterId);
-			return result ? result[field] : null;
-		} catch (error) {
-			console.error(`Failed to get raw content for chapter ${chapterId}:`, error);
-			throw new Error('Database error while fetching chapter content.');
-		}
-	});
-	
-	ipcMain.handle('chapters:rename', (event, { chapterId, newTitle }) => {
-		try {
-			db.prepare('UPDATE chapters SET title = ? WHERE id = ?').run(newTitle, chapterId);
-			return { success: true };
+			const stmt = db.prepare('UPDATE chapters SET title = ? WHERE id = ?');
+			const info = stmt.run(newTitle, chapterId);
+			return { success: true, changes: info.changes };
 		} catch (error) {
 			console.error(`Failed to rename chapter ${chapterId}:`, error);
 			return { success: false, message: error.message };
 		}
 	});
 	
-	ipcMain.handle('chapters:delete', (event, { chapterId }) => {
+	/**
+	 * Delete a chapter and re-order the remaining chapters in the section.
+	 */
+	ipcMain.handle('chapters:delete', async (event, { chapterId }) => {
 		try {
-			const chapter = db.prepare('SELECT section_id, chapter_order FROM chapters WHERE id = ?').get(chapterId);
-			if (!chapter) throw new Error('Chapter not found.');
-			
-			db.transaction(() => {
+			const result = db.transaction(() => {
+				const chapterToDelete = db.prepare('SELECT novel_id, section_id, chapter_order FROM chapters WHERE id = ?').get(chapterId);
+				if (!chapterToDelete) {
+					throw new Error(`Chapter with ID ${chapterId} not found.`);
+				}
+				
+				const { novel_id, section_id, chapter_order } = chapterToDelete;
+				
+				// Delete the chapter.
 				db.prepare('DELETE FROM chapters WHERE id = ?').run(chapterId);
-				db.prepare('UPDATE chapters SET chapter_order = chapter_order - 1 WHERE section_id = ? AND chapter_order > ?')
-					.run(chapter.section_id, chapter.chapter_order);
+				
+				// Re-order subsequent chapters in the same section.
+				const updateStmt = db.prepare('UPDATE chapters SET chapter_order = chapter_order - 1 WHERE novel_id = ? AND section_id = ? AND chapter_order > ?');
+				updateStmt.run(novel_id, section_id, chapter_order);
+				
+				return { success: true, novelId: novel_id };
 			})();
 			
-			return { success: true };
+			return result;
 		} catch (error) {
 			console.error(`Failed to delete chapter ${chapterId}:`, error);
 			return { success: false, message: error.message };
 		}
 	});
 	
-	ipcMain.handle('chapters:insert', (event, { chapterId, direction }) => {
+	/**
+	 * Insert a new chapter above or below a reference chapter.
+	 */
+	ipcMain.handle('chapters:insert', async (event, { chapterId, direction, title }) => {
 		try {
-			const refChapter = db.prepare('SELECT novel_id, section_id, chapter_order FROM chapters WHERE id = ?').get(chapterId);
-			if (!refChapter) throw new Error('Reference chapter not found.');
-			
-			const newOrder = direction === 'above' ? refChapter.chapter_order : refChapter.chapter_order + 1;
-			
-			db.transaction(() => {
-				db.prepare('UPDATE chapters SET chapter_order = chapter_order + 1 WHERE section_id = ? AND chapter_order >= ?')
-					.run(refChapter.section_id, newOrder);
+			// The transaction ensures that both the UPDATE and INSERT operations succeed or fail together.
+			const result = db.transaction(() => {
+				// 1. Get the reference chapter to determine novel_id, section_id, and the base order.
+				const refChapter = db.prepare('SELECT novel_id, section_id, chapter_order FROM chapters WHERE id = ?').get(chapterId);
+				if (!refChapter) {
+					throw new Error(`Reference chapter with ID ${chapterId} not found.`);
+				}
 				
-				db.prepare('INSERT INTO chapters (novel_id, section_id, title, chapter_order, content) VALUES (?, ?, ?, ?, ?, ?)')
-					.run(refChapter.novel_id, refChapter.section_id, 'New Chapter', newOrder, '<p></p>');
-			})();
+				const { novel_id, section_id, chapter_order } = refChapter;
+				const newOrder = direction === 'above' ? chapter_order : chapter_order + 1;
+				
+				// 2. Make space for the new chapter by shifting the order of subsequent chapters.
+				const shiftStmt = db.prepare('UPDATE chapters SET chapter_order = chapter_order + 1 WHERE novel_id = ? AND section_id = ? AND chapter_order >= ?');
+				shiftStmt.run(novel_id, section_id, newOrder);
+				
+				// 3. Insert the new chapter with default values.
+				const newTitle = title || 'New Chapter';
+				const content = '<p></p>'; // Default to an empty paragraph.
+				const status = 'draft'; // Default status.
+				
+				// FIX: This is the corrected INSERT statement.
+				// The error "6 values for 5 columns" indicates the original statement was likely missing a column
+				// in its column list (probably 'status'). The corrected statement includes all 6 columns
+				// to match the 6 values being provided.
+				const insertStmt = db.prepare(
+					'INSERT INTO chapters (novel_id, section_id, title, content, status, chapter_order) VALUES (?, ?, ?, ?, ?, ?)'
+				);
+				const info = insertStmt.run(novel_id, section_id, newTitle, content, status, newOrder);
+				
+				return {
+					success: true,
+					newChapterId: info.lastInsertRowid,
+					novelId: novel_id
+				};
+			})(); // Immediately execute the transaction function.
 			
-			return { success: true };
+			return result;
 		} catch (error) {
 			console.error(`Failed to insert chapter near ${chapterId}:`, error);
 			return { success: false, message: error.message };

@@ -41,8 +41,6 @@
   "chapterTitlePlaceholder": "Chapter Title",
   "search": "Search (Ctrl+F)",
   "openChat": "Open AI Chat",
-  "syncScrollSourceToTarget": "Sync scroll from source to target",
-  "syncScrollTargetToSource": "Sync scroll from target to source",
   "renameAct": "Rename Act",
   "insertActAbove": "Insert Act Above",
   "insertActBelow": "Insert Act Below",
