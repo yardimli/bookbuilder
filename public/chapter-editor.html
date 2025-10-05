@@ -11,7 +11,7 @@
 </head>
 <body class="h-full bg-base-100 text-base-content overflow-hidden flex flex-col">
 
-<!-- Top Toolbar (copied from book-editor.html for consistent editing experience) -->
+<!-- Top Toolbar -->
 <div id="top-toolbar"
      class="flex-shrink-0 h-12 bg-base-100/80 dark:bg-base-300/80 backdrop-blur-sm flex items-center px-4 gap-2 z-50 border-b border-base-300 dark:border-base-100/10">
 	<!-- History Section -->
@@ -131,6 +131,15 @@
 	</div>
 	<div class="divider divider-horizontal mx-0"></div>
 	<div class="flex-grow"></div>
+	<!-- MODIFICATION START: Added toggle buttons for side panels. -->
+	<button id="js-toggle-nav-btn" class="btn btn-ghost btn-circle" data-i18n-title="editor.toggleNav">
+		<i class="bi bi-layout-sidebar-inset text-xl"></i>
+	</button>
+	<button id="js-toggle-preview-btn" class="btn btn-ghost btn-circle" data-i18n-title="editor.togglePreview">
+		<i class="bi bi-layout-sidebar-inset-reverse text-xl"></i>
+	</button>
+	<div class="divider divider-horizontal mx-0"></div>
+	<!-- MODIFICATION END -->
 	<button id="typography-settings-btn" class="btn btn-ghost btn-circle" data-i18n-title="common.typography">
 		<i class="bi bi-fonts text-xl"></i>
 	</button>
@@ -152,7 +161,6 @@
 </div>
 
 <!-- Search Bar -->
-<!-- MODIFICATION START: Removed source/target radio buttons from search bar. -->
 <div id="js-search-bar" class="hidden flex-shrink-0 h-12 bg-base-200 flex items-center px-4 gap-4 z-40 border-b border-base-300">
 	<input type="text" id="js-search-input" class="input input-sm input-bordered w-full max-w-xs" data-i18n-placeholder="editor.searchBar.placeholder">
 	<div class="flex items-center gap-1">
@@ -169,14 +177,12 @@
 		<i class="bi bi-x-lg"></i>
 	</button>
 </div>
-<!-- MODIFICATION END -->
 
 
-<!-- Modified: Search and Replace Bar -->
+<!-- Search and Replace Bar -->
 <div id="js-search-replace-bar" class="hidden flex-shrink-0 h-auto bg-base-200 flex flex-col p-2 gap-1 z-40 border-b border-base-300">
 	<!-- Find Row -->
 	<div class="flex items-center gap-2">
-		<!-- Input container with 50% width -->
 		<div class="relative w-1/2">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-base-content/50 pointer-events-none">
                 <i class="bi bi-search"></i>
@@ -186,7 +192,6 @@
 				Aa
 			</button>
 		</div>
-		<!-- Buttons and info aligned left -->
 		<span id="js-search-replace-results-count" class="text-sm text-base-content/70 w-20 text-center"></span>
 		<div class="flex items-center gap-1">
 			<button id="js-search-replace-prev-btn" class="btn btn-ghost btn-sm btn-square" data-i18n-title="editor.searchReplace.previous" disabled>
@@ -196,7 +201,6 @@
 				<i class="bi bi-chevron-down"></i>
 			</button>
 		</div>
-		<!-- Spacer to push close button to the right -->
 		<div class="flex-grow"></div>
 		<button id="js-search-replace-close-btn" class="btn btn-ghost btn-sm btn-square" data-i18n-title="editor.searchReplace.close">
 			<i class="bi bi-x-lg"></i>
@@ -204,14 +208,12 @@
 	</div>
 	<!-- Replace Row -->
 	<div class="flex items-center gap-2">
-		<!-- Input container with 50% width -->
 		<div class="relative w-1/2">
              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-base-content/50 pointer-events-none">
                 <i class="bi bi-arrow-left-right"></i>
             </span>
 			<input type="text" id="js-replace-input" class="input input-sm input-bordered w-full pl-10" data-i18n-placeholder="editor.searchReplace.replacePlaceholder">
 		</div>
-		<!-- Buttons aligned left -->
 		<div class="flex items-center gap-1">
 			<button id="js-replace-btn" class="btn btn-sm btn-outline" data-i18n="editor.searchReplace.replace" disabled>Replace</button>
 			<button id="js-replace-all-btn" class="btn btn-sm btn-outline" data-i18n="editor.searchReplace.replaceAll" disabled>Replace All</button>
@@ -224,9 +226,6 @@
 <div class="flex-grow flex flex-col overflow-hidden">
 	<div class="flex-shrink-0 flex items-center gap-4 px-4 py-2 border-b border-base-300">
 		<h2 id="js-novel-title" class="text-xl font-bold" data-i18n="common.loading">Loading...</h2>
-		<select id="js-chapter-nav-dropdown" class="select select-bordered select-sm w-full max-w-xs">
-			<option data-i18n="editor.loadingNav">Loading navigation...</option>
-		</select>
 		<div class="flex-grow"></div>
 		<div class="flex items-center gap-2">
 			<label for="js-spellcheck-lang-dropdown" class="text-sm font-medium" data-i18n="editor.spellcheck">Spellcheck:</label>
@@ -236,18 +235,45 @@
 		</div>
 	</div>
 	
-	<!-- MODIFICATION START: Changed from a two-column flex container to a single-column layout. -->
-	<div class="flex-grow flex min-h-0 relative">
+	<!-- MODIFICATION START: Changed to a three-column layout with collapsible sidebars. -->
+	<div id="js-editor-layout-container" class="flex-grow flex min-h-0 relative">
 		<div id="ai-action-spinner-overlay" class="hidden absolute inset-0 bg-base-100/80 backdrop-blur-sm flex items-center justify-center z-50">
 			<div class="text-center">
 				<span class="loading loading-spinner loading-lg"></span>
 				<p class="mt-2 text-sm" data-i18n="editor.waitingAi">Waiting for AI response...</p>
 			</div>
 		</div>
-		<!-- The single column for the manuscript content. -->
-		<div id="js-manuscript-column-container" class="w-full overflow-y-auto">
+		
+		<!-- Left Navigation Panel -->
+		<aside id="js-nav-panel" class="w-72 bg-base-200/50 border-r border-base-300 flex-shrink-0 overflow-y-auto transition-all duration-300 ease-in-out">
+			<div id="js-nav-list-container" class="p-2">
+				<!-- Navigation list will be rendered here by JS -->
+			</div>
+		</aside>
+		
+		<!-- Center Editor Column -->
+		<main id="js-manuscript-column-container" class="flex-grow overflow-y-auto">
 			<!-- Chapter iframes will be rendered here by JS -->
-		</div>
+		</main>
+		
+		<!-- Right Preview Panel -->
+		<aside id="js-preview-panel" class="w-[450px] bg-base-200/50 border-l border-base-300 flex-shrink-0 flex flex-col overflow-hidden transition-all duration-300 ease-in-out">
+			<div class="flex-shrink-0 p-2 border-b border-base-300 flex items-center gap-2">
+				<label for="js-preview-device-select" class="text-sm font-semibold" data-i18n="editor.previewDevice">Preview Device</label>
+				<select id="js-preview-device-select" class="select select-bordered select-sm flex-grow">
+					<option value="kindle" data-i18n="editor.deviceKindle">Kindle</option>
+					<option value="iphone" data-i18n="editor.deviceIphone">iPhone</option>
+					<option value="ipad" data-i18n="editor.deviceIpad">iPad</option>
+					<option value="desktop" data-i18n="editor.deviceDesktop">Desktop</option>
+					<option value="print" data-i18n="editor.devicePrint">Print Book</option>
+				</select>
+			</div>
+			<div id="js-preview-content-wrapper" class="flex-grow overflow-y-auto p-4">
+				<div id="js-preview-content" class="preview-content">
+					<p class="text-base-content/60 text-center p-8" data-i18n="editor.noChapterInView">Scroll to a chapter to see a preview.</p>
+				</div>
+			</div>
+		</aside>
 	</div>
 	<!-- MODIFICATION END -->
 </div>

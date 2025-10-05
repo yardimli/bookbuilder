@@ -137,16 +137,160 @@ i[class^="bi-"], i[class*=" bi-"] {
     @apply w-full flex justify-start;
 }
 
-/* OPTIONAL: If performance issues arise, consider re-adding this rule with caution.
-   This rule was preventing off-screen iframes from rendering their content,
-   leading to incorrect height calculations and breaking scroll synchronization.
-   Removing it ensures the full content height is available on load. */
-/*
-.ProseMirror > * {
-    content-visibility: auto;
-    contain-intrinsic-size: auto;
+/* MODIFICATION START: Styles for the new three-column layout and side panels */
+#js-nav-panel.collapsed, #js-preview-panel.collapsed {
+    width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
 }
-*/
+
+/* Navigation Panel Styles */
+#js-nav-list-container ul {
+    @apply list-none p-0 m-0;
+}
+
+#js-nav-list-container .nav-section-title {
+    @apply text-sm font-bold uppercase tracking-wider text-base-content/60 px-2 pt-4 pb-1;
+}
+
+#js-nav-list-container .nav-chapter-item a {
+    @apply block text-sm px-4 py-1.5 rounded-md transition-colors duration-150 ease-in-out truncate;
+}
+
+#js-nav-list-container .nav-chapter-item a:hover {
+    @apply bg-base-content/10;
+}
+
+#js-nav-list-container .nav-chapter-item.active a {
+    @apply bg-primary text-primary-content font-semibold;
+}
+
+/* Preview Panel Styles */
+#js-preview-content-wrapper {
+    @apply bg-base-100; /* Give it a distinct background */
+}
+
+.preview-content {
+    @apply prose prose-sm dark:prose-invert max-w-none break-words;
+    font-family: var(--editor-font-family, 'Noto Serif', serif);
+    font-size: var(--editor-font-size, 1rem) !important;
+    line-height: var(--editor-line-height, 1.65);
+    text-align: var(--editor-text-align, left) !important;
+}
+
+.preview-content p + p {
+    text-indent: var(--editor-text-indent, 1.5em);
+}
+.preview-content p {
+    margin-top: var(--editor-paragraph-spacing, 0.75em);
+    margin-bottom: var(--editor-paragraph-spacing, 0.75em);
+}
+
+/* Device simulation styles */
+#js-preview-content-wrapper {
+    @apply mx-auto my-8;
+    /* transition for changing devices */
+    transition: all 0.3s ease-in-out;
+}
+
+#js-preview-content-wrapper .preview-content {
+    @apply overflow-y-auto h-full;
+    scrollbar-width: thin;
+}
+
+/* Kindle-like device */
+#js-preview-content-wrapper.preview-kindle {
+    width: 375px;
+    height: 550px;
+    padding: 30px 25px;
+    background-color: #f0f0f0;
+    border: 10px solid #333;
+    border-radius: 10px;
+}
+.preview-kindle .preview-content {
+    background-color: #f9f9f9;
+    color: #111;
+    font-family: 'Literata', serif;
+    font-size: 1rem !important;
+}
+
+/* iPhone-like device */
+#js-preview-content-wrapper.preview-iphone {
+    width: 300px;
+    height: 600px;
+    padding: 50px 15px 30px;
+    background-color: #111;
+    border: 8px solid #444;
+    border-radius: 40px;
+    position: relative;
+}
+#js-preview-content-wrapper.preview-iphone::before { /* Notch */
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 20px;
+    background-color: #111;
+    border-radius: 0 0 15px 15px;
+    z-index: 10;
+}
+.preview-iphone .preview-content {
+    background-color: #fff;
+    color: #000;
+    border-radius: 25px;
+}
+html[data-theme="dark"] .preview-iphone .preview-content {
+    background-color: #000;
+    color: #fff;
+}
+
+
+/* iPad-like device */
+#js-preview-content-wrapper.preview-ipad {
+    width: 450px;
+    height: 600px;
+    padding: 25px;
+    background-color: #222;
+    border: 10px solid #555;
+    border-radius: 20px;
+}
+.preview-ipad .preview-content {
+    background-color: #fff;
+    color: #000;
+    border-radius: 5px;
+}
+html[data-theme="dark"] .preview-ipad .preview-content {
+    background-color: #000;
+    color: #fff;
+}
+
+/* Desktop view */
+#js-preview-content-wrapper.preview-desktop {
+    width: 100%;
+    height: 100%;
+    padding: 1rem;
+    background-color: hsl(var(--b2));
+    border: 1px solid hsl(var(--b3));
+    border-radius: 0.5rem;
+}
+
+/* Print book view */
+#js-preview-content-wrapper.preview-print {
+    width: 100%;
+    max-width: 350px; /* Approx 6x9 book width */
+    height: 100%;
+    padding: 1.5rem 1rem;
+    background-color: #fff;
+    color: #000;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    font-family: 'Noto Serif', serif;
+    font-size: 0.9rem !important;
+}
+/* MODIFICATION END */
+
 
 @layer base {
     .prose {

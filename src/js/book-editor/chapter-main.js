@@ -35,22 +35,28 @@ let viewInitialized = false;
 let activeEditor = null; // contentWindow of the currently focused iframe editor.
 let searchResultHandler = null;
 let searchReplaceResultHandler = null;
-// MODIFICATION: Removed state related to source selection and source editors.
-let lastFocusedSourceEditor = null; // This is kept for now for shortcut focus, but repurposed.
+// MODIFICATION START: Add state for side panels and preview.
+let isNavCollapsed = false;
+let isPreviewCollapsed = false;
+let currentPreviewDevice = 'kindle';
+const debouncedPreviewUpdate = debounce(updatePreview, 300);
+// MODIFICATION END
+let lastFocusedSourceEditor = null;
 
 // --- State Accessors and Mutators ---
 const getActiveEditor = () => activeEditor;
-// MODIFICATION: This function is now generic for any editable content outside an iframe.
 const getLastFocusedSourceEditor = () => lastFocusedSourceEditor;
 const setActiveEditor = (editorWindow) => { activeEditor = editorWindow; };
 const setActiveChapterId = (chapterId, callback) => {
 	if (chapterId && chapterId !== activeChapterId) {
 		activeChapterId = chapterId;
+		// MODIFICATION: Trigger preview update when active chapter changes.
+		updatePreview();
 		if (callback) callback(activeChapterId);
 	}
 };
 
-// MODIFICATION: Debounced save function now saves to a single 'content' field.
+// MODIFICATION: Add preview update to the save function.
 const debouncedContentSave = debounce(async ({ chapterId, field, value }) => {
 	if (field === 'content') {
 		const tempDiv = document.createElement('div');
@@ -67,13 +73,16 @@ const debouncedContentSave = debounce(async ({ chapterId, field, value }) => {
 	
 	try {
 		await window.api.updateChapterField({ chapterId, field, value });
+		// If the changed content belongs to the active chapter, update the preview.
+		if (chapterId.toString() === activeChapterId?.toString()) {
+			debouncedPreviewUpdate();
+		}
 	} catch (error) {
 		console.error(`[SAVE] Error saving ${field} for chapter ${chapterId}:`, error);
 		window.showAlert(`Could not save ${field} changes.`);
 	}
 }, 1000);
 
-// MODIFICATION: Debounced scroll save is simplified for a single column.
 const debouncedSaveScroll = debounce((novelId, manuscriptEl) => {
 	if (!novelId || !manuscriptEl || viewInitialized === false) return;
 	const position = manuscriptEl.scrollTop;
@@ -95,18 +104,36 @@ function restoreScrollPosition (novelId, manuscriptEl) {
 	return false;
 }
 
-// MODIFICATION: Removed all functions related to source content editing and marker syncing.
-// (renderSourceChapterContent, toggleSourceEditMode, saveSourceChanges, synchronizeMarkers)
+// MODIFICATION START: New function to update the preview panel.
+async function updatePreview () {
+	const previewContentEl = document.getElementById('js-preview-content');
+	if (!previewContentEl) return;
+	
+	if (!activeChapterId) {
+		previewContentEl.innerHTML = `<p class="text-base-content/60 text-center p-8" data-i18n="editor.noChapterInView">${t('editor.noChapterInView')}</p>`;
+		return;
+	}
+	
+	const viewInfo = chapterEditorViews.get(activeChapterId.toString());
+	if (viewInfo && viewInfo.isReady) {
+		const editorInterface = createIframeEditorInterface(viewInfo.contentWindow);
+		const html = await editorInterface.getFullHtml();
+		previewContentEl.innerHTML = html;
+	} else {
+		// Fallback if iframe isn't ready, use initial content
+		previewContentEl.innerHTML = viewInfo?.initialContent || `<p class="text-error">Preview not available.</p>`;
+	}
+}
+// MODIFICATION END
 
 async function renderManuscript (novelData) {
-	// MODIFICATION: Renders into a single manuscript container.
 	const manuscriptContainer = document.getElementById('js-manuscript-column-container');
 	const fragment = document.createDocumentFragment();
 	totalIframes = 0;
 	
 	const [
 		sectionHeaderTpl,
-		chapterTpl // Using the modified content-chapter template.
+		chapterTpl
 	] = await Promise.all([
 		window.api.getTemplate('editor/section-header'),
 		window.api.getTemplate('editor/content-chapter')
@@ -133,7 +160,6 @@ async function renderManuscript (novelData) {
 		}
 		
 		for (const chapter of section.chapters) {
-			// MODIFICATION: Using the simplified chapter template.
 			const chapterHtml = chapterTpl
 				.replace(/{{id}}/g, chapter.id)
 				.replace(/{{title}}/g, chapter.title)
@@ -146,7 +172,6 @@ async function renderManuscript (novelData) {
 			const iframe = chapterWrapper.querySelector('iframe');
 			
 			totalIframes++;
-			// MODIFICATION: Initial content is now from the single 'content' field.
 			const viewInfo = { iframe, isReady: false, initialContent: chapter.content || '', initialResizeComplete: false };
 			chapterEditorViews.set(chapter.id.toString(), viewInfo);
 			
@@ -162,7 +187,7 @@ async function renderManuscript (novelData) {
 						initialHtml: viewInfo.initialContent,
 						isEditable: true,
 						chapterId: chapter.id,
-						field: 'content', // MODIFICATION: Field name is now 'content'.
+						field: 'content',
 						theme: document.documentElement.getAttribute('data-theme') || 'light',
 						i18n: {}
 					}
@@ -177,24 +202,43 @@ async function renderManuscript (novelData) {
 	applyTranslationsTo(manuscriptContainer);
 }
 
-function populateNavDropdown (novelData) {
-	const navDropdown = document.getElementById('js-chapter-nav-dropdown');
-	navDropdown.innerHTML = '';
+// MODIFICATION START: Replaced populateNavDropdown with populateNavList.
+function populateNavList (novelData) {
+	const navContainer = document.getElementById('js-nav-list-container');
+	if (!navContainer) return;
+	
+	const list = document.createElement('ul');
 	
 	novelData.sections.forEach(section => {
-		const optgroup = document.createElement('optgroup');
-		optgroup.label = `${section.section_order}. ${section.title}`;
+		const sectionTitle = document.createElement('li');
+		sectionTitle.className = 'nav-section-title';
+		sectionTitle.textContent = `${section.section_order}. ${section.title}`;
+		list.appendChild(sectionTitle);
+		
 		if (section.chapters?.length > 0) {
 			section.chapters.forEach(chapter => {
-				const option = new Option(chapter.title?.trim() ? ` ${chapter.title}` : `${chapter.chapter_order}. ...`, chapter.id);
-				optgroup.appendChild(option);
+				const chapterItem = document.createElement('li');
+				chapterItem.className = 'nav-chapter-item';
+				chapterItem.dataset.chapterId = chapter.id;
+				chapterItem.innerHTML = `<a href="#" data-chapter-id="${chapter.id}">${chapter.title?.trim() ? chapter.title : `Chapter ${chapter.chapter_order}`}</a>`;
+				list.appendChild(chapterItem);
 			});
 		}
-		navDropdown.appendChild(optgroup);
 	});
 	
-	navDropdown.addEventListener('change', () => scrollToChapter(navDropdown.value, setActiveChapterId));
+	navContainer.innerHTML = '';
+	navContainer.appendChild(list);
+	
+	navContainer.addEventListener('click', (e) => {
+		e.preventDefault();
+		const link = e.target.closest('a[data-chapter-id]');
+		if (link) {
+			const chapterId = link.dataset.chapterId;
+			scrollToChapter(chapterId, setActiveChapterId);
+		}
+	});
 }
+// MODIFICATION END
 
 function initializeView (novelId, novelData, initialChapterId) {
 	if (viewInitialized) return;
@@ -206,12 +250,50 @@ function initializeView (novelId, novelData, initialChapterId) {
 		if (!restoreScrollPosition(novelId, manuscriptContainer)) {
 			const chapterToLoad = initialChapterId || novelData.sections[0]?.chapters[0]?.id;
 			if (chapterToLoad) {
-				document.getElementById('js-chapter-nav-dropdown').value = chapterToLoad;
 				setTimeout(() => scrollToChapter(chapterToLoad, setActiveChapterId), 50);
 			}
 		}
 	}, 500);
 }
+
+// MODIFICATION START: New function to set up side panel controls.
+function setupSidePanels () {
+	const navPanel = document.getElementById('js-nav-panel');
+	const previewPanel = document.getElementById('js-preview-panel');
+	const toggleNavBtn = document.getElementById('js-toggle-nav-btn');
+	const togglePreviewBtn = document.getElementById('js-toggle-preview-btn');
+	const previewDeviceSelect = document.getElementById('js-preview-device-select');
+	const previewContentWrapper = document.getElementById('js-preview-content-wrapper');
+	
+	if (!navPanel || !previewPanel || !toggleNavBtn || !togglePreviewBtn || !previewDeviceSelect) return;
+	
+	toggleNavBtn.addEventListener('click', () => {
+		isNavCollapsed = !isNavCollapsed;
+		navPanel.classList.toggle('collapsed', isNavCollapsed);
+	});
+	
+	togglePreviewBtn.addEventListener('click', () => {
+		isPreviewCollapsed = !isPreviewCollapsed;
+		previewPanel.classList.toggle('collapsed', isPreviewCollapsed);
+	});
+	
+	const applyDeviceStyle = (device) => {
+		currentPreviewDevice = device;
+		const classList = ['preview-kindle', 'preview-iphone', 'preview-ipad', 'preview-desktop', 'preview-print'];
+		// The wrapper is the element that gets the device frame styles
+		const wrapper = document.getElementById('js-preview-content-wrapper');
+		wrapper.classList.remove(...classList);
+		wrapper.classList.add(`preview-${device}`);
+	};
+	
+	previewDeviceSelect.addEventListener('change', (e) => {
+		applyDeviceStyle(e.target.value);
+	});
+	
+	// Apply initial style
+	applyDeviceStyle(previewDeviceSelect.value);
+}
+// MODIFICATION END
 
 // --- Main Initialization ---
 document.addEventListener('DOMContentLoaded', async () => {
@@ -253,7 +335,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 		document.title = t('editor.editing', { title: novelData.title });
 		document.getElementById('js-novel-title').textContent = novelData.title;
 		
-		// MODIFICATION: Total word count is now based on the single 'word_count' field.
 		const totalWords = novelData.sections?.flatMap(s => s.chapters).reduce((sum, ch) => sum + ch.word_count, 0) || 0;
 		document.getElementById('js-total-word-count').textContent = `${totalWords.toLocaleString()} ${t('common.words')}`;
 		
@@ -262,12 +343,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 		if (!novelData.sections || novelData.sections.length === 0) {
 			const noContentHtml = `<div class="p-8 text-center text-base-content/70"><p>${t('editor.noProjectContent')}</p><p class="text-sm mt-2">${t('editor.noProjectContentHelp')}</p></div>`;
 			manuscriptContainer.innerHTML = noContentHtml;
-			document.getElementById('js-chapter-nav-dropdown').disabled = true;
+			// MODIFICATION: Disable new nav list container area
+			document.getElementById('js-nav-panel').classList.add('hidden');
+			document.getElementById('js-preview-panel').classList.add('hidden');
 			return;
 		}
 		
 		await renderManuscript(novelData);
-		populateNavDropdown(novelData);
+		// MODIFICATION: Call new nav list function
+		populateNavList(novelData);
 		
 		setupTopToolbar({
 			isChapterEditor: true,
@@ -284,8 +368,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 						viewInfo.contentWindow.postMessage({ type: 'updateTypography', payload: { styleProps, settings } }, window.location.origin);
 					}
 				});
+				// Also update the preview when typography changes
+				debouncedPreviewUpdate();
 			}
 		});
+		// MODIFICATION: Setup new UI components
+		setupSidePanels();
 		setupIntersectionObserver(setActiveChapterId);
 		setupSpellcheckDropdown();
 		
@@ -306,9 +394,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 		
 		manuscriptContainer.addEventListener('scroll', () => debouncedSaveScroll(novelId, manuscriptContainer));
 		
-		// MODIFICATION: Removed selectionchange listener for source content.
-		
-		// MODIFICATION: Simplified click listener for the single manuscript container.
 		manuscriptContainer.addEventListener('click', async (event) => {
 			const target = event.target;
 			
@@ -358,7 +443,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 		window.api?.onManuscriptScrollToChapter((event, chapterId) => {
 			if (chapterId) {
 				scrollToChapter(chapterId, setActiveChapterId);
-				document.getElementById('js-chapter-nav-dropdown').value = chapterId;
 			}
 		});
 		
@@ -374,9 +458,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 					setActiveEditor(sourceWindow);
 					setActiveContentWindow(sourceWindow);
 					updateToolbarState(payload.state);
-					setActiveChapterId(payload.chapterId, (id) => {
-						document.getElementById('js-chapter-nav-dropdown').value = id;
-					});
+					setActiveChapterId(payload.chapterId);
 					break;
 				case 'editorBlurred':
 					setTimeout(() => {
@@ -424,7 +506,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 				case 'search-replace:replacedAll':
 					if (searchReplaceResultHandler) searchReplaceResultHandler(type, payload);
 					break;
-				// MODIFICATION: Removed markerClicked case.
 				case 'shortcut:find':
 					if (searchReplaceAPI.isHidden()) {
 						searchAPI.toggle(true);
@@ -433,7 +514,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 				case 'shortcut:find-replace':
 					searchReplaceAPI.toggle(true);
 					break;
-				// MODIFICATION: Removed shortcut cases for focusing source/target.
 				case 'shortcut:focus-target':
 					sourceWindow.postMessage({ type: 'focusEditor' }, window.location.origin);
 					break;

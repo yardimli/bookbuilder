@@ -1,6 +1,26 @@
 // MODIFICATION: This file is now simplified for a single-column layout.
 let isScrollingProgrammatically = false;
 
+// MODIFICATION START: New helper function to manage nav item highlighting.
+function updateNavHighlight (activeChapterId) {
+	const navContainer = document.getElementById('js-nav-list-container');
+	if (!navContainer) return;
+	
+	navContainer.querySelectorAll('.nav-chapter-item').forEach(item => {
+		item.classList.remove('active');
+	});
+	
+	if (activeChapterId) {
+		const activeItem = navContainer.querySelector(`.nav-chapter-item[data-chapter-id="${activeChapterId}"]`);
+		if (activeItem) {
+			activeItem.classList.add('active');
+			// Optional: scroll the nav list itself to keep the active item in view
+			activeItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		}
+	}
+}
+// MODIFICATION END
+
 /**
  * Scrolls the manuscript column to a specific chapter.
  * @param {string} chapterId - The ID of the chapter to scroll to.
@@ -25,6 +45,9 @@ export function scrollToChapter (chapterId, setActiveChapterIdCallback) {
 	}
 	
 	setActiveChapterIdCallback(chapterId);
+	// MODIFICATION START: Manually update nav highlight on programmatic scroll.
+	updateNavHighlight(chapterId);
+	// MODIFICATION END
 	
 	setTimeout(() => {
 		isScrollingProgrammatically = false;
@@ -37,23 +60,32 @@ export function scrollToChapter (chapterId, setActiveChapterIdCallback) {
  */
 export function setupIntersectionObserver (setActiveChapterIdCallback) {
 	const container = document.getElementById('js-manuscript-column-container');
-	const navDropdown = document.getElementById('js-chapter-nav-dropdown');
 	
 	const observer = new IntersectionObserver((entries) => {
 		if (isScrollingProgrammatically) return;
 		
+		// Find the entry that is most visible in the viewport center.
+		let bestEntry = null;
+		let bestRatio = -1;
+		
 		entries.forEach(entry => {
-			if (entry.isIntersecting) {
-				const chapterId = entry.target.dataset.chapterId;
-				setActiveChapterIdCallback(chapterId, (newActiveId) => {
-					navDropdown.value = newActiveId;
-				});
+			if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
+				bestRatio = entry.intersectionRatio;
+				bestEntry = entry;
 			}
 		});
+		
+		if (bestEntry) {
+			const chapterId = bestEntry.target.dataset.chapterId;
+			setActiveChapterIdCallback(chapterId);
+			// MODIFICATION: Update nav highlight based on scroll.
+			updateNavHighlight(chapterId);
+		}
 	}, {
 		root: container,
-		rootMargin: '-40% 0px -60% 0px',
-		threshold: 0
+		// MODIFICATION: Adjust rootMargin to better detect the "center" item.
+		rootMargin: '-40% 0px -40% 0px',
+		threshold: [0, 0.25, 0.5, 0.75, 1.0] // More thresholds for better ratio calculation
 	});
 	
 	container.querySelectorAll('.manuscript-chapter-item').forEach(el => observer.observe(el));

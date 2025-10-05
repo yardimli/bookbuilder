@@ -72,10 +72,6 @@ const schema = new Schema({
 		highlight_green: highlightMarkSpec('highlight-green'),
 		highlight_blue: highlightMarkSpec('highlight-blue'),
 		highlight_red: highlightMarkSpec('highlight-red'),
-		ai_suggestion: {
-			parseDOM: [{ tag: 'span.ai-suggestion' }],
-			toDOM: () => ['span', { class: 'ai-suggestion' }, 0],
-		},
 	},
 });
 
@@ -448,7 +444,6 @@ window.addEventListener('message', (event) => {
 		case 'command':
 			executeCommand(payload);
 			break;
-		// MODIFICATION: Removed 'sourceSelectionChanged' and 'findAndScrollToText' (for markers) cases.
 		
 		case 'replaceRange': {
 			const { from, to, newContentHtml } = payload;
@@ -625,31 +620,14 @@ window.addEventListener('message', (event) => {
 		case 'setEditable':
 			//editorView.setProps({ editable: () => payload.isEditable });
 			break;
-		case 'cleanupAiSuggestion': {
-			const { tr } = editorView.state;
-			tr.removeMark(0, editorView.state.doc.content.size, schema.marks.ai_suggestion);
-			editorView.dispatch(tr);
-			editorView.focus();
-			break;
-		}
-		case 'discardAiSuggestion': {
-			const { from, to, originalFragmentJson } = payload;
-			const originalFragment = Fragment.fromJSON(schema, originalFragmentJson);
-			
-			let tr = editorView.state.tr.replaceWith(from, to, originalFragment);
-			
-			const newTo = from + originalFragment.size;
-			tr = tr.setSelection(TextSelection.create(tr.doc, from, newTo));
-			
-			editorView.dispatch(tr);
-			break;
-		}
+
 		case 'setSelection': {
 			const { from, to } = payload;
 			const tr = editorView.state.tr.setSelection(TextSelection.create(editorView.state.doc, from, to));
 			editorView.dispatch(tr);
 			break;
 		}
+		// MODIFICATION START: Add handler to get and send back the full HTML.
 		case 'prepareForGetFullHtml': {
 			if (!editorView) {
 				postToParent('fullHtmlResponse', { html: '' });
@@ -662,6 +640,7 @@ window.addEventListener('message', (event) => {
 			postToParent('fullHtmlResponse', { html: tempDiv.innerHTML });
 			break;
 		}
+		// MODIFICATION END
 		case 'getSelectionText': {
 			if (!editorView) {
 				postToParent('selectionResponse', { selectedText: '' });

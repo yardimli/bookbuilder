@@ -9,6 +9,7 @@ export const createIframeEditorInterface = (contentWindow) => {
 	
 	return {
 		type: 'iframe',
+		// MODIFICATION START: Add a promise-based method to get full HTML.
 		getFullHtml: () => new Promise((resolve) => {
 			const listener = (event) => {
 				if (event.source === contentWindow && event.data.type === 'fullHtmlResponse') {
@@ -19,6 +20,7 @@ export const createIframeEditorInterface = (contentWindow) => {
 			window.addEventListener('message', listener);
 			post('prepareForGetFullHtml');
 		}),
+		// MODIFICATION END
 		setEditable: (isEditable) => post('setEditable', { isEditable })
 	};
 };
