@@ -1,0 +1,11 @@
+add the insert chapter etc. icons to the content editor from the source-chapter.html template into the content-chapter.html template and make it work
+
+change the layout of the editor so the acts/chapters are a list on the left that can be collapsed. on the right side add a preivew window of the current chapter. the preview should have a dropdown above it for preview in kindle, iphone, ipad, desktop and print book. for kindle, iphone and ipad use a background image to simulate the device. for desktop and print book just show the text.
+
+to export add epub, pdf besides docx
+
+add section break insert to toolbar with different decorations
+
+add insert image into chapter
+
+

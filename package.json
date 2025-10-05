@@ -1,7 +1,7 @@
 {
-  "name": "book-builder",
+  "name": "book-maker",
   "version": "0.1.2",
-  "description": "A standalone translation application.",
+  "description": "A standalone book layout application.",
   "main": "electron-main.js",
   "scripts": {
     "build:css": "tailwindcss -i ./src/css/input.css -o ./dist/styles.css",
@@ -54,8 +54,8 @@
     "prosemirror-view": "^1.40.1"
   },
   "build": {
-    "appId": "com.elo.bookbuilder",
-    "productName": "BookCoverZone Book Builder",
+    "appId": "com.elo.bookmaker",
+    "productName": "BookCoverZone Book Maker",
     "copyright": "Copyright © 2025 Ekim Emre Yardimli",
     "directories": {
       "output": "release"

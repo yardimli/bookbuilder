@@ -1,5 +1,5 @@
 {
-  "translating": "Çeviri: {title}",
+  "editing": "Kitap: {title}",
   "temperature": "Derece",
   "undo": "Geri Al (Ctrl+Z)",
   "redo": "İleri Al (Ctrl+Y)",

@@ -3,23 +3,6 @@ i[class^="bi-"], i[class*=" bi-"] {
     align-items: center;
 }
 
-.ai-suggestion {
-    @apply text-sky-600 dark:text-sky-400 bg-sky-500/10;
-}
-
-#ai-floating-toolbar {
-    @apply absolute z-50 bg-gray-800 text-white rounded-md shadow-lg p-1 flex items-center gap-1 text-xs;
-    user-select: none;
-}
-
-#ai-floating-toolbar button {
-    @apply btn btn-ghost btn-xs text-white hover:bg-gray-700 normal-case font-normal flex items-center gap-1;
-}
-
-#ai-floating-toolbar .divider-vertical {
-    @apply w-px h-4 bg-gray-600 mx-1;
-}
-
 #top-toolbar .js-toolbar-btn {
     @apply p-2 rounded text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors;
 }
@@ -164,21 +147,6 @@ i[class^="bi-"], i[class*=" bi-"] {
     contain-intrinsic-size: auto;
 }
 */
-
-.translation-marker-link {
-    @apply text-purple-600 dark:text-purple-400 font-mono border-b border-dotted border-purple-600/50 dark:border-purple-400/50 hover:bg-purple-500/10;
-    text-decoration: none !important; /* Override prose styles */
-    cursor: pointer;
-}
-
-.floating-translate-btn {
-    @apply btn btn-circle btn-sm btn-outline btn-accent z-50 bg-base-100/80 backdrop-blur-sm;
-}
-
-/* Style for the "active" but read-only source content div */
-.source-content-readonly[contenteditable="true"] {
-    @apply ring-2 ring-accent focus:outline-none rounded-md p-2 -m-2;
-}
 
 @layer base {
     .prose {

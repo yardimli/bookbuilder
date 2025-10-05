@@ -103,7 +103,7 @@ function registerImportHandlers(db, sessionManager, windowManager) {
 				let chapterOrder = 1;
 				for (const chapter of act.chapters) {
 					db.prepare(
-						'INSERT INTO chapters (novel_id, section_id, title, source_content, status, chapter_order) VALUES (?, ?, ?, ?, ?, ?)'
+						'INSERT INTO chapters (novel_id, section_id, title, content, status, chapter_order) VALUES (?, ?, ?, ?, ?, ?)'
 					).run(novelId, sectionId, chapter.title, chapter.content, 'in_progress', chapterOrder++);
 				}
 			}

@@ -65,49 +65,6 @@ export function setupShortcuts(dependencies) {
 					e.preventDefault();
 					searchReplaceAPI.toggle(true);
 					break;
-				case '1': {
-					e.preventDefault();
-					const lastFocused = getLastFocusedSourceEditor();
-					if (lastFocused) {
-						lastFocused.focus();
-					} else {
-						// Fallback to the first available source editor
-						const sourceContainer = document.getElementById('js-source-column-container');
-						const firstEditor = sourceContainer?.querySelector('.source-content-readonly');
-						if (firstEditor) {
-							firstEditor.focus();
-						} else if (sourceContainer) {
-							sourceContainer.focus({ preventScroll: true });
-						}
-					}
-					break;
-				}
-				case '2': {
-					e.preventDefault();
-					const editorToFocus = getActiveEditor();
-					if (editorToFocus) {
-						editorToFocus.postMessage({ type: 'focusEditor' }, window.location.origin);
-					} else {
-						// Fallback: try to focus the editor for the currently active chapter
-						const navDropdown = document.getElementById('js-chapter-nav-dropdown');
-						const activeChapterId = navDropdown ? navDropdown.value : null;
-						if (activeChapterId) {
-							const viewInfo = chapterEditorViews.get(activeChapterId.toString());
-							if (viewInfo && viewInfo.isReady) {
-								viewInfo.contentWindow.postMessage({ type: 'focusEditor' }, window.location.origin);
-							}
-						}
-					}
-					break;
-				}
-				case 't': {
-					const activeTargetEditor = getActiveEditor();
-					if (activeTargetEditor) {
-						e.preventDefault();
-						activeTargetEditor.postMessage({ type: 'triggerTranslate' }, window.location.origin);
-					}
-					break;
-				}
 			}
 		}
 	});

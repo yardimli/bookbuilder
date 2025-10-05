@@ -1,9 +1,9 @@
 {
-  "title": "My Translation Projects",
+  "title": "Book Cover Zone - Book Maker",
   "importDocument": "Import Document",
   "restoreBackup": "Restore Backup",
   "loadingProjects": "Loading projects...",
-  "noProjects": "You haven't started any translation projects yet.",
+  "noProjects": "You haven't started any book yet.",
   "errorLoading": "Error loading projects.",
   "welcome": "Welcome, {username}",
   "signOut": "Sign Out",
@@ -67,8 +67,7 @@
   },
   "card": {
     "progress": "Progress",
-    "sourceWords": "Source",
-    "targetWords": "Target",
+    "wordCount": "Word Count",
     "chapters": "Chapters",
     "created": "Created:",
     "updated": "Updated:",

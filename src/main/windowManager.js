@@ -94,8 +94,8 @@ function createContextMenu(win) {
 
 function createSplashWindow() {
 	splashWindow = new BrowserWindow({
-		width: 500,
-		height: 500,
+		width: 512,
+		height: (512+128),
 		transparent: true,
 		frame: false,
 		alwaysOnTop: true,
@@ -121,7 +121,7 @@ function createMainWindow() {
 		width: 1400,
 		height: 1000,
 		icon: path.join(__dirname, '..', '..', 'public/assets/icon.png'),
-		title: 'BookCoverZone - Book Builder',
+		title: 'BookCoverZone - Book Maker',
 		autoHideMenuBar: true,
 		webPreferences: {
 			preload: path.join(__dirname, '..', '..', 'preload.js'),
@@ -160,7 +160,7 @@ function createChapterEditorWindow({ novelId, chapterId }) {
 		width: 1600,
 		height: 1000,
 		icon: path.join(__dirname, '..', '..', 'public/assets/icon.png'),
-		title: 'BookCoverZone - Book Builder',
+		title: 'BookCoverZone - Book Maker',
 		autoHideMenuBar: true,
 		webPreferences: {
 			preload: path.join(__dirname, '..', '..', 'preload.js'),
@@ -191,7 +191,7 @@ function createImportWindow() {
 		width: 1200,
 		height: 800,
 		icon: path.join(__dirname, '..', '..', 'public/assets/icon.png'),
-		title: 'BookCoverZone Book Builder - Import Document',
+		title: 'BookCoverZone Book Maker - Import Document',
 		autoHideMenuBar: true,
 		webPreferences: {
 			preload: path.join(__dirname, '..', '..', 'preload.js'),

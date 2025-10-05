@@ -55,8 +55,8 @@ function registerSectionHandlers(db) {
 				const newSectionId = newSectionResult.lastInsertRowid;
 				
 				// Add one default chapter to the new section
-				db.prepare('INSERT INTO chapters (novel_id, section_id, title, chapter_order, source_content, target_content) VALUES (?, ?, ?, ?, ?, ?)')
-					.run(refSection.novel_id, newSectionId, 'New Chapter', 1, '<p></p>', '<p></p>');
+				db.prepare('INSERT INTO chapters (novel_id, section_id, title, chapter_order, content) VALUES (?, ?, ?, ?, ?)')
+					.run(refSection.novel_id, newSectionId, 'New Chapter', 1, '<p></p>');
 			})();
 			
 			return { success: true };

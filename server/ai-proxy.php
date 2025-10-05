@@ -185,8 +185,8 @@
 		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 		curl_setopt($ch, CURLOPT_HTTPHEADER, [
 			'Accept: application/json',
-			'HTTP-Referer: https://bookbuilder.bookcoverzone.com', // Recommended by OpenRouter
-			'X-Title: BookCoverZone Book Builder', // Recommended by OpenRouter
+			'HTTP-Referer: https://bookmaker.bookcoverzone.com', // Recommended by OpenRouter
+			'X-Title: BookCoverZone Book Maker', // Recommended by OpenRouter
 		]);
 
 		$liveResponse = curl_exec($ch);
@@ -285,8 +285,8 @@
 		curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
 		curl_setopt($ch, CURLOPT_HTTPHEADER, [
 			'Authorization: Bearer ' . $apiKey,
-			'HTTP-Referer: https://bookbuilder.bookcoverzone.com', // Recommended by OpenRouter
-			'X-Title: BookCoverZone Book Builder', // Recommended by OpenRouter
+			'HTTP-Referer: https://bookmaker.bookcoverzone.com', // Recommended by OpenRouter
+			'X-Title: BookCoverZone Book Maker', // Recommended by OpenRouter
 			'Content-Type: application/json'
 		]);
 

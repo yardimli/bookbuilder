@@ -3,31 +3,37 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>BookCoverZone Book Builder</title>
+	<title>BookCoverZone Book Maker</title>
 	<link rel="stylesheet" href="../dist/styles.css">
 	<style>
+		/* NOTE: This layout is designed for a window size of 768x1024, which must be set in the main Electron process. */
 		body {
 			-webkit-app-region: drag; /* Allows dragging the frameless window */
 			cursor: pointer;
+			overflow: hidden; /* Prevent scrollbars */
 		}
 		.splash-container {
-			display: flex;
-			flex-direction: column;
-			height: 100vh;
-			width: 100vw;
+			/* MODIFICATION START: Switched from flexbox to a fixed-size block layout. */
+			width: 768px;
+			height: 1024px;
 			background-color: #191919; /* Match dark theme */
 			position: relative;
+			/* MODIFICATION END */
 		}
 		.splash-image {
-			flex: 3;
+			width: 512px;
+			height: 512px;
 			background-image: url('./assets/splash-v1.png');
 			background-size: cover;
 			background-position: center;
 		}
 		.splash-info {
-			flex: 1;
+			/* MODIFICATION START: Set to a fixed size to occupy the space below the image. */
+			width: 512px;
+			height: 128px; /* 1024 (total) - 768 (image) = 256 */
+			/* MODIFICATION END */
 			-webkit-app-region: no-drag;
-			display: flex;
+			display: flex; /* Using flex here only to center the text content within this block. */
 			flex-direction: column;
 			justify-content: center;
 			align-items: center;

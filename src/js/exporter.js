@@ -26,9 +26,9 @@ export async function exportNovel(novelId) {
 				// Add Chapter breaks
 				htmlContent += `<h3>${chapter.title}</h3>`;
 				
-				const content = chapter.target_content || '<p><em>(No content)</em></p>';
-				const cleanedContent = content.replace(/\[\[#\d+\]\]/g, '');
-				htmlContent += cleanedContent;
+				// MODIFICATION: Use the single 'content' field.
+				const content = chapter.content || '<p><em>(No content)</em></p>';
+				htmlContent += content;
 			});
 		});
 		

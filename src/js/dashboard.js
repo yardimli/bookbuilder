@@ -297,6 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 				? `<img src="file://${novel.cover_path}?t=${new Date(novel.updated_at).getTime()}" alt="${t('dashboard.metaSettings.altCoverFor', { title: novel.title })}" class="w-full">`
 				: `<img src="./assets/bookcover-placeholder.jpg" alt="${t('dashboard.metaSettings.altNoCover')}" class="w-full h-auto">`;
 			
+			// MODIFICATION START: Simplified stats section for a single word count.
 			novelCard.innerHTML = `
                 <figure class="cursor-pointer js-open-editor">${coverHtml}</figure>
                 <div class="card-body flex flex-col flex-grow">
@@ -305,33 +306,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                     
                     <!-- Stats Section -->
                     <div class="text-xs space-y-2 text-base-content/70 mt-auto">
-                        <!-- Progress Bar -->
-                        <div>
-                            <div class="flex justify-between mb-1">
-                                <span class="font-semibold" data-i18n="dashboard.card.progress">Progress</span>
-                                <span class="js-progress-percent">0%</span>
-                            </div>
-                            <progress class="progress progress-primary w-full js-progress-bar" value="0" max="100"></progress>
-                        </div>
-                        
                         <!-- Word Counts -->
-                        <div class="grid grid-cols-5 gap-x-4">
+                        <div class="grid grid-cols-3 gap-x-4">
                             <div>
-                                <div class="font-semibold" data-i18n="dashboard.card.sourceWords">Source</div>
-                                <div class="js-source-words">0 words</div>
-                            </div>
-                            <div>
-                                <div class="font-semibold" data-i18n="dashboard.card.targetWords">Target</div>
-                                <div class="js-target-words">0 words</div>
+                                <div class="font-semibold" data-i18n="dashboard.card.wordCount">Word Count</div>
+                                <div class="js-word-count">0 words</div>
                             </div>
                             <div>
                                 <div class="font-semibold" data-i18n="dashboard.card.chapters">Chapters</div>
                                 <div class="js-chapter-count">0</div>
                             </div>
-                              <div>
-                                <div class="font-semibold" data-i18n="dashboard.card.created">Created:</div>
-                                <div class="js-created-date"></div>
-                             </div>
                              <div>
                                 <div class="font-semibold" data-i18n="dashboard.card.updated">Updated:</div>
                                 <div class="js-updated-date"></div>
@@ -343,9 +327,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <button class="btn btn-ghost btn-sm js-meta-settings" data-i18n-title="common.edit">
                             <i class="bi bi-pencil-square text-lg"></i>
                         </button>
-                        <button class="btn btn-ghost btn-sm js-prose-settings" data-i18n-title="dashboard.proseSettings.title">
-                            <i class="bi bi-translate text-lg"></i>
-                        </button>
                         <button class="btn btn-ghost btn-sm js-export-docx" data-i18n-title="export.exportDocx">
                             <i class="bi bi-file-earmark-word text-lg"></i>
                         </button>
@@ -355,43 +336,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                 </div>
             `;
+			// MODIFICATION END
 			
-			const progressBar = novelCard.querySelector('.js-progress-bar');
-			const progressPercent = novelCard.querySelector('.js-progress-percent');
-			const sourceWords = novelCard.querySelector('.js-source-words');
-			const targetWords = novelCard.querySelector('.js-target-words');
+			const wordCountEl = novelCard.querySelector('.js-word-count');
 			const chapterCountEl = novelCard.querySelector('.js-chapter-count');
-			const createdDateEl = novelCard.querySelector('.js-created-date');
 			const updatedDateEl = novelCard.querySelector('.js-updated-date');
-			
-			let progress = 0;
-			if (novel.source_word_count > 0) {
-				progress = Math.round((novel.target_word_count / novel.source_word_count) * 100);
-			} else if (novel.target_word_count > 0) {
-				progress = 100;
-			}
-			progress = Math.min(100, Math.max(0, progress));
-			
-			if (progressBar) progressBar.value = progress;
-			if (progressPercent) progressPercent.textContent = `${progress}%`;
 			
 			const numberFormat = new Intl.NumberFormat();
 			const wordLabel = t('common.words');
 			
-			if (sourceWords) sourceWords.textContent = `${numberFormat.format(novel.source_word_count)} ${wordLabel}`;
-			if (targetWords) targetWords.textContent = `${numberFormat.format(novel.target_word_count)} ${wordLabel}`;
+			if (wordCountEl) wordCountEl.textContent = `${numberFormat.format(novel.word_count)} ${wordLabel}`;
 			if (chapterCountEl) chapterCountEl.textContent = novel.chapter_count;
 			
 			const dateFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
-			if (createdDateEl && novel.created_at) {
-				createdDateEl.textContent = new Date(novel.created_at).toLocaleDateString(undefined, dateFormatOptions);
-			}
 			if (updatedDateEl && novel.updated_at) {
 				updatedDateEl.textContent = new Date(novel.updated_at).toLocaleDateString(undefined, dateFormatOptions);
 			}
 			
 			novelCard.querySelectorAll('.js-open-editor').forEach(el => el.addEventListener('click', () => window.api.openEditor(novel.id)));
-			novelCard.querySelector('.js-prose-settings').addEventListener('click', () => openProseSettingsModal(novel));
 			novelCard.querySelector('.js-meta-settings').addEventListener('click', () => openMetaSettingsModal(novel));
 			novelCard.querySelector('.js-export-docx').addEventListener('click', () => exportNovel(novel.id));
 			novelCard.querySelector('.js-backup-novel').addEventListener('click', () => backupNovel(novel.id, novel.title));
@@ -596,7 +558,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 	});
 	
 	// --- Initializations ---
-	populateLanguages();
 	initAuth();
 	checkForUpdates();
 	

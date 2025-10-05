@@ -67,8 +67,8 @@ function registerBackupRestoreHandlers(db, sessionManager) {
                 VALUES (?, ?, ?, ?)
             `);
 			const newChapterStmt = db.prepare(`
-                INSERT INTO chapters (novel_id, section_id, title, source_content, target_content, status, chapter_order)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO chapters (novel_id, section_id, title, content, status, chapter_order)
+                VALUES (?, ?, ?, ?, ?, ?)
             `);
 			
 			// 2. Insert sections
@@ -82,7 +82,7 @@ function registerBackupRestoreHandlers(db, sessionManager) {
 			for (const chapter of chapters) {
 				const newSectionId = sectionIdMap.get(chapter.section_id);
 				if (newSectionId) {
-					newChapterStmt.run(newNovelId, newSectionId, chapter.title, chapter.source_content, chapter.target_content, chapter.status, chapter.chapter_order);
+					newChapterStmt.run(newNovelId, newSectionId, chapter.title, chapter.content, chapter.status, chapter.chapter_order);
 				}
 			}
 			

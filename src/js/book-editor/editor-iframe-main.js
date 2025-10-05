@@ -83,8 +83,6 @@ let editorView;
 let parentOrigin; // Store the parent window's origin for security
 let chapterId;
 let field;
-let hasSourceSelection = false;
-let floatingTranslateBtn = null;
 let localSearchMatches = []; // State for local search match positions {from, to}
 let localSearchReplaceMatches = []; // State for local search & replace match positions
 
@@ -149,63 +147,6 @@ const postToParent = (type, payload) => {
 	parent.window.postMessage({ type, payload }, parentOrigin);
 };
 
-const debouncedLogEdit = debounce(() => {
-	if (!editorView) return;
-	
-	const { doc, selection } = editorView.state;
-	const cursorPos = selection.from;
-	const markerRegex = /(\[\[#(\d+)\]\])|(\{\{#(\d+)\}\})/g;
-	
-	const markers = [];
-	doc.descendants((node, pos) => {
-		if (!node.isText) return;
-		let match;
-		while ((match = markerRegex.exec(node.text)) !== null) {
-			const number = match[2] || match[4];
-			const type = match[1] ? 'opening' : 'closing';
-			markers.push({
-				number: parseInt(number, 10),
-				type: type,
-				from: pos + match.index,
-				to: pos + match.index + match[0].length
-			});
-		}
-	});
-	
-	if (markers.length === 0) return;
-	
-	markers.sort((a, b) => a.from - b.from);
-	
-	let lastOpening = null;
-	for (const marker of markers) {
-		if (marker.type === 'opening' && marker.to <= cursorPos) {
-			lastOpening = marker;
-		}
-	}
-	
-	let firstClosing = null;
-	if (lastOpening) {
-		for (const marker of markers) {
-			if (marker.from >= cursorPos && marker.type === 'closing' && marker.number === lastOpening.number) {
-				firstClosing = marker;
-				break;
-			}
-		}
-	}
-	
-	if (lastOpening && firstClosing) {
-		const contentFragment = doc.slice(lastOpening.to, firstClosing.from);
-		// Using textBetween on the fragment content to get plain text
-		const contentText = contentFragment.content.textBetween(0, contentFragment.content.size, ' ').trim();
-		
-		const wordCount = contentText.split(/\s+/).filter(Boolean).length;
-		if (wordCount > 1500) {
-			console.log(`Skipping log for marker #${lastOpening.number}, word count (${wordCount}) exceeds 1500.`);
-			return;
-		}
-	}
-}, 10000); // 10-second debounce
-
 /**
  * Calculates and sends the current height of the editor content to the parent.
  */
@@ -257,56 +198,6 @@ const getToolbarState = (state) => {
 };
 
 /**
- * Creates and manages the floating translate button.
- * It appears next to an empty paragraph when there is a source selection.
- * @param {EditorView} view - The ProseMirror editor view.
- */
-function manageFloatingButton(view) {
-	// Always remove the existing button before deciding to show a new one
-	if (floatingTranslateBtn) {
-		floatingTranslateBtn.remove();
-		floatingTranslateBtn = null;
-	}
-	
-	const { state } = view;
-	const { selection } = state;
-	
-	// Conditions to show the button: cursor must be in one spot (not a selection),
-	// and there must be a text selection in the source pane.
-	if (!selection.empty || !hasSourceSelection) return;
-	
-	const { $from } = selection;
-	const parentNode = $from.parent;
-	
-	// Only show for empty paragraphs
-	if (parentNode.type.name === 'paragraph' && parentNode.content.size === 0) {
-		const pos = $from.pos;
-		const coords = view.coordsAtPos(pos);
-		
-		floatingTranslateBtn = document.createElement('button');
-		floatingTranslateBtn.className = 'floating-translate-btn';
-		floatingTranslateBtn.innerHTML = '<i class="bi bi-translate"></i>';
-		floatingTranslateBtn.title = 'Translate selected source text here'; // TODO: i18n
-		document.body.appendChild(floatingTranslateBtn);
-		
-		// Position the button to the left of the cursor, vertically centered
-		floatingTranslateBtn.style.position = 'absolute';
-		floatingTranslateBtn.style.left = `${coords.left + 10}px`;
-		floatingTranslateBtn.style.top = `${coords.top}px`;
-		
-		// Use mousedown to prevent the editor from losing focus, which would hide the button
-		floatingTranslateBtn.addEventListener('mousedown', (e) => {
-			e.preventDefault();
-			postToParent('requestTranslation', { from: pos, to: pos });
-			if (floatingTranslateBtn) {
-				floatingTranslateBtn.remove();
-				floatingTranslateBtn = null;
-			}
-		});
-	}
-}
-
-/**
  * Creates and initializes the ProseMirror editor view.
  * @param {HTMLElement} mount - The element to mount the editor in.
  * @param {object} config - The initialization configuration.
@@ -324,44 +215,9 @@ function createEditorView (mount, config) {
 					postToParent('editorFocused', { chapterId, state: getToolbarState(view.state) });
 				},
 				blur (view) {
-					// Use a timeout to allow a click on the floating button to register before it's removed
-					setTimeout(() => {
-						if (document.activeElement !== floatingTranslateBtn && floatingTranslateBtn) {
-							floatingTranslateBtn.remove();
-							floatingTranslateBtn = null;
-						}
-					}, 100);
 					postToParent('editorBlurred', { chapterId });
 				},
 			},
-			handleClick(view, pos, event) {
-				manageFloatingButton(view);
-				
-				const resolvedPos = view.state.doc.resolve(pos);
-				const parentNode = resolvedPos.parent;
-				const offsetInParent = resolvedPos.parentOffset;
-				
-				if (parentNode.isTextblock) {
-					const textContent = parentNode.textContent;
-					const markerRegex = /(\[\[#(\d+)\]\])|(\{\{#(\d+)\}\})/g;
-					let match;
-					
-					while ((match = markerRegex.exec(textContent)) !== null) {
-						const matchStart = match.index;
-						const matchEnd = matchStart + match[0].length;
-						
-						if (offsetInParent >= matchStart && offsetInParent <= matchEnd) {
-							const markerId = match[2] || match[4];
-							const markerType = match[1] ? 'opening' : 'closing';
-							
-							postToParent('markerClicked', { markerId, markerType });
-							break;
-						}
-					}
-				}
-				
-				return false;
-			}
 		},
 	});
 	
@@ -392,8 +248,6 @@ function createEditorView (mount, config) {
 				const tempDiv = document.createElement('div');
 				tempDiv.appendChild(fragment);
 				postToParent('contentChanged', { chapterId, field, value: tempDiv.innerHTML });
-				
-				debouncedLogEdit();
 			}
 			
 			if (transaction.selectionSet || transaction.docChanged) {
@@ -403,8 +257,6 @@ function createEditorView (mount, config) {
 			if (transaction.docChanged) {
 				sendResize();
 			}
-			
-			manageFloatingButton(this);
 		},
 	});
 	
@@ -596,14 +448,7 @@ window.addEventListener('message', (event) => {
 		case 'command':
 			executeCommand(payload);
 			break;
-		case 'sourceSelectionChanged':
-			hasSourceSelection = payload.hasSelection;
-			// If the source selection is removed, hide the button immediately
-			if (!hasSourceSelection && floatingTranslateBtn) {
-				floatingTranslateBtn.remove();
-				floatingTranslateBtn = null;
-			}
-			break;
+		// MODIFICATION: Removed 'sourceSelectionChanged' and 'findAndScrollToText' (for markers) cases.
 		
 		case 'replaceRange': {
 			const { from, to, newContentHtml } = payload;
@@ -643,41 +488,6 @@ window.addEventListener('message', (event) => {
 			const finalRange = { from, to: finalTo };
 			const endCoords = editorView.coordsAtPos(finalTo);
 			postToParent('replacementComplete', { finalRange: finalRange, endCoords: endCoords });
-			break;
-		}
-		
-		case 'findAndScrollToText': {
-			const { text } = payload;
-			if (!editorView || !text) break;
-			
-			const { state } = editorView;
-			const { doc } = state;
-			let foundPos = -1;
-			
-			// Iterate through all text nodes in the document to find the marker.
-			doc.descendants((node, pos) => {
-				if (foundPos !== -1) return false; // Stop searching once found.
-				if (node.isText) {
-					const index = node.text.indexOf(text);
-					if (index !== -1) {
-						foundPos = pos + index; // Calculate the absolute position of the text.
-					}
-				}
-				return true;
-			});
-			
-			if (foundPos !== -1) {
-				// Create a selection at the found position to highlight it.
-				const tr = state.tr.setSelection(TextSelection.create(doc, foundPos, foundPos + text.length));
-				editorView.dispatch(tr);
-				
-				// Focus the editor to make the selection visible.
-				editorView.focus();
-				const { from } = editorView.state.selection;
-				const coords = editorView.coordsAtPos(from);
-				
-				postToParent('scrollToCoordinates', { top: coords.top });
-			}
 			break;
 		}
 		
@@ -809,23 +619,6 @@ window.addEventListener('message', (event) => {
 		case 'focusEditor':
 			if (editorView) {
 				editorView.focus();
-			}
-			break;
-		
-		case 'triggerTranslate':
-			if (floatingTranslateBtn && document.body.contains(floatingTranslateBtn)) {
-				const { state } = editorView;
-				const { selection } = state;
-				
-				if (selection.empty) {
-					const { $from } = selection;
-					const pos = $from.pos;
-					
-					postToParent('requestTranslation', { from: pos, to: pos });
-					
-					floatingTranslateBtn.remove();
-					floatingTranslateBtn = null;
-				}
 			}
 			break;
 		

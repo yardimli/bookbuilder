@@ -11,35 +11,35 @@ module.exports = {
 	 * Used by the splash screen to check for updates.
 	 * @type {string}
 	 */
-	APP_VERSION: '0.1.4',
+	APP_VERSION: '0.1.1',
 	
 	/**
 	 * URL for the server-side version check script (version-check.php).
 	 * This endpoint returns the latest available application version.
 	 * @type {string}
 	 */
-	VERSION_CHECK_URL: 'https://playground.computer/bookbuilder/version-check.php',
+	VERSION_CHECK_URL: 'https://playground.computer/bookmaker/version-check.php',
 	
 	/**
 	 * URL for the server-side AI proxy script (ai-proxy.php).
 	 * This script handles authenticated requests to AI services like OpenRouter.
 	 * @type {string}
 	 */
-	AI_PROXY_URL: 'https://playground.computer/bookbuilder/ai-proxy.php',
+	AI_PROXY_URL: 'https://playground.computer/bookmaker/ai-proxy.php',
 	
 	/**
 	 * URL for the server-side login script (login.php).
 	 * This endpoint validates user credentials and returns a session token.
 	 * @type {string}
 	 */
-	LOGIN_API_URL: 'https://playground.computer/bookbuilder/login.php',
+	LOGIN_API_URL: 'https://playground.computer/bookmaker/login.php',
 	
 	/**
 	 * URL for the external user registration page (register.php).
 	 * This link is opened in the user's default browser.
 	 * @type {string}
 	 */
-	REGISTER_URL: 'https://playground.computer/bookbuilder/register.php',
+	REGISTER_URL: 'https://playground.computer/bookmaker/register.php',
 	
 	/**
 	 * The default AI model to use for automated tasks.

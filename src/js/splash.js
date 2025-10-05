@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 	if (user) {
 		userGreetingEl.textContent = `Welcome, ${user.username}`;
 	} else {
-		userGreetingEl.textContent = 'Welcome to BookCoverZone Book Builder';
+		userGreetingEl.textContent = 'Welcome to BookCoverZone Book Maker';
 	}
 	
 	// 2. Animate the loader bar to fill over 2 seconds.

@@ -40,10 +40,9 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 		const novels = stmt.all();
 		
 		for (const novel of novels) {
-			const chapters = db.prepare('SELECT source_content, target_content FROM chapters WHERE novel_id = ?').all(novel.id);
+			const chapters = db.prepare('SELECT content FROM chapters WHERE novel_id = ?').all(novel.id);
 			
-			novel.source_word_count = chapters.reduce((sum, ch) => sum + countWordsInHtml(ch.source_content), 0);
-			novel.target_word_count = chapters.reduce((sum, ch) => sum + countWordsInHtml(ch.target_content), 0);
+			novel.word_count = chapters.reduce((sum, ch) => sum + countWordsInHtml(ch.content), 0);
 			
 			if (novel.cover_path) {
 				novel.cover_path = path.join(imageHandler.IMAGES_DIR, novel.cover_path);
@@ -68,7 +67,7 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 			const novelId = novelResult.lastInsertRowid;
 			
 			const insertSection = db.prepare('INSERT INTO sections (novel_id, title, section_order) VALUES (?, ?, ?)');
-			const insertChapter = db.prepare('INSERT INTO chapters (novel_id, section_id, title, chapter_order, source_content, target_content) VALUES (?, ?, ?, ?, ?, ?)');
+			const insertChapter = db.prepare('INSERT INTO chapters (novel_id, section_id, title, chapter_order, content) VALUES (?, ?, ?, ?, ?)');
 			
 			db.transaction(() => {
 				for (let i = 1; i <= 3; i++) { // 3 Acts
@@ -76,7 +75,7 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 					const sectionId = sectionResult.lastInsertRowid;
 					
 					for (let j = 1; j <= 10; j++) { // 10 Chapters per Act
-						insertChapter.run(novelId, sectionId, `Chapter ${j}`, j, '<p></p>', '<p></p>');
+						insertChapter.run(novelId, sectionId, `Chapter ${j}`, j, '<p></p>');
 					}
 				}
 			})();
@@ -107,7 +106,7 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 			
 			novel.sections = db.prepare('SELECT id, title FROM sections WHERE novel_id = ? ORDER BY section_order').all(novelId);
 			for (const section of novel.sections) {
-				section.chapters = db.prepare('SELECT id, title, target_content FROM chapters WHERE section_id = ? ORDER BY chapter_order').all(section.id);
+				section.chapters = db.prepare('SELECT id, title, content FROM chapters WHERE section_id = ? ORDER BY chapter_order').all(section.id);
 			}
 			
 			return { success: true, data: novel };
@@ -166,10 +165,9 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 			
 			novel.sections = db.prepare('SELECT * FROM sections WHERE novel_id = ? ORDER BY section_order').all(novelId);
 			for (const section of novel.sections) {
-				section.chapters = db.prepare('SELECT id, title, source_content, target_content, chapter_order FROM chapters WHERE section_id = ? ORDER BY `chapter_order`').all(section.id);
+				section.chapters = db.prepare('SELECT id, title, content, chapter_order FROM chapters WHERE section_id = ? ORDER BY `chapter_order`').all(section.id);
 				for (const chapter of section.chapters) {
-					chapter.source_word_count = countWordsInHtml(chapter.source_content);
-					chapter.target_word_count = countWordsInHtml(chapter.target_content);
+					chapter.word_count = countWordsInHtml(chapter.content);
 				}
 			}
 			return novel;
@@ -181,8 +179,8 @@ function registerNovelHandlers(db, sessionManager, windowManager) {
 	
 	ipcMain.handle('novels:getAllNovelContent', (event, novelId) => {
 		try {
-			const chapters = db.prepare('SELECT source_content, target_content FROM chapters WHERE novel_id = ?').all(novelId);
-			const combinedContent = chapters.map(c => (c.source_content || '') + (c.target_content || '')).join('');
+			const chapters = db.prepare('SELECT content FROM chapters WHERE novel_id = ?').all(novelId);
+			const combinedContent = chapters.map(c => (c.content || '')).join('');
 			return { success: true, combinedHtml: combinedContent };
 		} catch (error) {
 			console.error(`Failed to get all content for novel ${novelId}:`, error);

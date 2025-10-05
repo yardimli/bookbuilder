@@ -5,10 +5,10 @@ let novelId = null;
 let chatHistories = [];
 let currentChat = null;
 
-const LOCAL_STORAGE_KEY_PREFIX = 'book-builder-chats-';
+const LOCAL_STORAGE_KEY_PREFIX = 'book-maker-chats-';
 const AI_SETTINGS_KEYS = {
-	MODEL: 'book-builder-ai-model',
-	TEMPERATURE: 'book-builder-ai-temperature'
+	MODEL: 'book-maker-ai-model',
+	TEMPERATURE: 'book-maker-ai-temperature'
 };
 
 const chatHistoryContainer = document.getElementById('js-chat-history');
@@ -297,12 +297,11 @@ async function handleSendMessage(event) {
 			});
 			
 			if (selectedChapter) {
-				const sourceContent = htmlToPlainText(selectedChapter.source_content || '');
-				const targetContent = htmlToPlainText(selectedChapter.target_content || '');
+				// MODIFICATION: Use the single 'content' field for context.
+				const chapterContent = htmlToPlainText(selectedChapter.content || '');
 				let chapterContext = `User is asking questions about the following chapter:\n`;
 				chapterContext += `Chapter Title: ${selectedChapter.title}\n`;
-				if (sourceContent) chapterContext += `Source Content:\n${sourceContent}\n`;
-				if (targetContent) chapterContext += `Target Content:\n${targetContent}\n`;
+				if (chapterContent) chapterContext += `Content:\n${chapterContent}\n`;
 				
 				messagesToSend.unshift({ role: 'system', content: chapterContext });
 			}

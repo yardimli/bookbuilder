@@ -77,14 +77,14 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>BookCoverZone Book Builder - Register </title>
+	<title>BookCoverZone Book Maker - Register </title>
 	<link href="https://cdn.jsdelivr.net/npm/daisyui@4.10.2/dist/full.min.css" rel="stylesheet" type="text/css" />
 	<script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-800 min-h-screen flex flex-col items-center justify-center p-4 text-slate-200">
 
 <div class="text-center">
-	<h1 class="text-4xl font-bold text-slate-100 mb-6">BookCoverZone Book Builder</h1>
+	<h1 class="text-4xl font-bold text-slate-100 mb-6">BookCoverZone Book Maker</h1>
 </div>
 
 <div class="card w-full max-w-md bg-slate-700 shadow-xl">

@@ -43,18 +43,19 @@ CREATE TABLE IF NOT EXISTS sections (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- MODIFICATION START: The chapters table is simplified to a single content column.
 CREATE TABLE IF NOT EXISTS chapters (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     novel_id INTEGER NOT NULL,
     section_id INTEGER NOT NULL,
     title TEXT NOT NULL,
-    source_content TEXT,
-    target_content TEXT,
+    content TEXT,
     status TEXT,
     chapter_order INTEGER NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+-- MODIFICATION END
 
 CREATE TABLE IF NOT EXISTS images (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -5,7 +5,7 @@ const imageHandler = require('../utils/image-handler.js');
 
 // Define paths for backup and data directories
 const DOCUMENTS_PATH = app.getPath('documents');
-const BACKUPS_BASE_DIR = path.join(DOCUMENTS_PATH, 'BookBuilder', 'Backups');
+const BACKUPS_BASE_DIR = path.join(DOCUMENTS_PATH, 'BookMaker', 'Backups');
 
 /**
  * Sanitizes a string to be used as a directory or file name.

@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
 	<meta http-equiv="Content-Security-Policy"
 	      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: https:; frame-src 'self'; font-src 'self';">
-	<title>BookCoverZone Book Builder - Chapter Editor</title>
+	<title>BookCoverZone Book Maker - Chapter Editor</title>
 	<link rel="stylesheet" href="../node_modules/bootstrap-icons/font/bootstrap-icons.css">
 	<link rel="stylesheet" href="../dist/styles.css">
 </head>
@@ -152,20 +152,9 @@
 </div>
 
 <!-- Search Bar -->
+<!-- MODIFICATION START: Removed source/target radio buttons from search bar. -->
 <div id="js-search-bar" class="hidden flex-shrink-0 h-12 bg-base-200 flex items-center px-4 gap-4 z-40 border-b border-base-300">
 	<input type="text" id="js-search-input" class="input input-sm input-bordered w-full max-w-xs" data-i18n-placeholder="editor.searchBar.placeholder">
-	<div class="form-control">
-		<label class="label cursor-pointer gap-2 p-0">
-			<span class="label-text text-sm" data-i18n="editor.searchBar.source">Source</span>
-			<input type="radio" name="search-scope" class="radio radio-sm" value="source" checked />
-		</label>
-	</div>
-	<div class="form-control">
-		<label class="label cursor-pointer gap-2 p-0">
-			<span class="label-text text-sm" data-i18n="editor.searchBar.target">Target</span>
-			<input type="radio" name="search-scope" class="radio radio-sm" value="target" />
-		</label>
-	</div>
 	<div class="flex items-center gap-1">
 		<button id="js-search-prev-btn" class="btn btn-ghost btn-sm btn-square" data-i18n-title="editor.searchBar.previous" disabled>
 			<i class="bi bi-chevron-up"></i>
@@ -180,6 +169,8 @@
 		<i class="bi bi-x-lg"></i>
 	</button>
 </div>
+<!-- MODIFICATION END -->
+
 
 <!-- Modified: Search and Replace Bar -->
 <div id="js-search-replace-bar" class="hidden flex-shrink-0 h-auto bg-base-200 flex flex-col p-2 gap-1 z-40 border-b border-base-300">
@@ -245,6 +236,7 @@
 		</div>
 	</div>
 	
+	<!-- MODIFICATION START: Changed from a two-column flex container to a single-column layout. -->
 	<div class="flex-grow flex min-h-0 relative">
 		<div id="ai-action-spinner-overlay" class="hidden absolute inset-0 bg-base-100/80 backdrop-blur-sm flex items-center justify-center z-50">
 			<div class="text-center">
@@ -252,13 +244,12 @@
 				<p class="mt-2 text-sm" data-i18n="editor.waitingAi">Waiting for AI response...</p>
 			</div>
 		</div>
-		<div id="js-source-column-container" class="w-1/2 overflow-y-auto border-r border-base-300">
-			<!-- Source content will be rendered here by JS -->
-		</div>
-		<div id="js-target-column-container" class="w-1/2 overflow-y-auto">
-			<!-- Target iframes will be rendered here by JS -->
+		<!-- The single column for the manuscript content. -->
+		<div id="js-manuscript-column-container" class="w-full overflow-y-auto">
+			<!-- Chapter iframes will be rendered here by JS -->
 		</div>
 	</div>
+	<!-- MODIFICATION END -->
 </div>
 
 <div id="bottom-status-bar" class="flex-shrink-0 h-8 bg-base-100 flex items-center px-4 gap-4 z-40 border-t border-base-300 dark:border-base-100/10 text-sm">
